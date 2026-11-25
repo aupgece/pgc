@@ -829,14 +829,20 @@
     .rest-save-status.err { color: var(--crimson); }
 
     /* ── Course Manager modal ── */
-    #course-manager-modal {
+    #course-manager-modal, #semester-modal {
       display: none; position: fixed; inset: 0; z-index: 9000;
       background: rgba(26,39,68,.7); backdrop-filter: blur(3px);
       align-items: flex-start; justify-content: center;
       padding: 20px 16px;
       overflow-y: auto;
     }
-    #course-manager-modal.open { display: flex; }
+    #course-manager-modal.open, #semester-modal.open { display: flex; }
+    .sem-row { display:flex; gap:8px; align-items:center; padding:10px 12px; background:#fff; border:1px solid var(--border); margin-bottom:8px; flex-wrap:wrap; }
+    .sem-row.hidden-sem { opacity:.6; background:#f3efe6; }
+    .sem-row input { padding:7px 9px; border:1px solid var(--border-dk); font-size:13px; font-family:inherit; min-width:0; }
+    .sem-row .sem-tag { width:110px; } .sem-row .sem-name { flex:1; min-width:120px; }
+    .sem-del { background:none; border:1px solid var(--crimson); color:var(--crimson); padding:6px 10px; cursor:pointer; font-size:12px; }
+    .sem-del.restore { border-color:var(--forest); color:var(--forest); }
     .cm-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
     .cm-tab {
       font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .1em;
@@ -1127,9 +1133,9 @@
       <div class="rest-label" style="margin-bottom:10px;font-size:12px;">Each of the 5 clusters caps independently — MSEE Sem 1: 1/cluster, MSEE Sem 3: 2/cluster, PhD EE Sem 1: 3/cluster (adjustable). Set 0 to disable.</div>
       <div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:4px;padding:0 12px;">
         <div></div>
-        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-lt);text-align:center;">MSEE Sem 1</div>
-        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-lt);text-align:center;">MSEE Sem 3</div>
-        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-lt);text-align:center;">PhD EE</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-lt);text-align:center;" data-sem-label="ms1" data-sem-head="ms1">MSEE Sem 1</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-lt);text-align:center;" data-sem-label="ms3" data-sem-head="ms3">MSEE Sem 3</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-lt);text-align:center;" data-sem-label="phd" data-sem-head="phd">PhD EE</div>
       </div>
       <div id="cluster-limit-rows"><!-- populated dynamically by renderClusterLimitRows() --></div>
     </div>
@@ -1255,6 +1261,20 @@
   </div>
 </div>
 
+<!-- Semester Manager Modal -->
+<div id="semester-modal" role="dialog" aria-modal="true">
+  <div class="rest-box" style="max-width:560px;">
+    <div class="rest-title">Manage Semesters</div>
+    <div class="rest-sub">Rename a semester (programme tag + semester name) or delete it. Deleted semesters are hidden from faculty and can be restored; existing assignments are kept.</div>
+    <div id="sem-list"></div>
+    <div class="rest-save-status" id="sem-save-status"></div>
+    <div class="rest-actions">
+      <button class="rest-btn save" onclick="saveSemesters()">Save to Database</button>
+      <button class="rest-btn close" onclick="closeSemesterModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- Course Manager Modal -->
 <div id="course-manager-modal" role="dialog" aria-modal="true">
   <div class="rest-box" style="max-width:640px;">
@@ -1263,9 +1283,9 @@
 
     <!-- Program tabs -->
     <div class="cm-tabs" id="cm-program-tabs">
-      <div class="cm-tab" data-program="ms1" onclick="switchCMProgram('ms1')">MSEE Sem 1</div>
-      <div class="cm-tab" data-program="ms3" onclick="switchCMProgram('ms3')">MSEE Sem 3</div>
-      <div class="cm-tab" data-program="phd" onclick="switchCMProgram('phd')">PhD EE Sem 1</div>
+      <div class="cm-tab" data-program="ms1" data-sem-label="ms1" onclick="switchCMProgram('ms1')">MSEE Sem 1</div>
+      <div class="cm-tab" data-program="ms3" data-sem-label="ms3" onclick="switchCMProgram('ms3')">MSEE Sem 3</div>
+      <div class="cm-tab" data-program="phd" data-sem-label="phd" onclick="switchCMProgram('phd')">PhD EE Sem 1</div>
     </div>
 
     <!-- Cluster management -->
@@ -1351,6 +1371,7 @@
     <span>— Assignment deletion and modification enabled</span>
     <button id="edit-restrictions-btn" onclick="openRestrictionsModal()">Edit Restrictions</button>
     <button id="manage-courses-btn" onclick="openCourseManagerModal()">Manage Courses</button>
+    <button id="manage-semesters-btn" onclick="openSemesterModal()" style="font-family:inherit;cursor:pointer;">Manage Semesters</button>
     <!-- Override toggle -->
     <div style="display:flex;align-items:center;gap:8px;padding:4px 12px;border:1px solid rgba(139,26,26,.35);background:rgba(139,26,26,.05);">
       <label style="display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;">
@@ -1424,8 +1445,8 @@
     <div class="course-columns">
 
       <!-- MSEE Sem 1 -->
-      <div class="col-card ms1">
-        <div class="col-head"><span class="ctag ms1">MSEE</span><span class="ctitle">Semester 1</span></div>
+      <div class="col-card ms1" id="col-ms1">
+        <div class="col-head"><span class="ctag ms1" data-sem-tag="ms1">MSEE</span><span class="ctitle" data-sem-name="ms1">Semester 1</span></div>
 
         <!-- Compulsory -->
         <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--crimson);margin-bottom:6px;">Compulsory</div>
@@ -1452,8 +1473,8 @@
       </div>
 
       <!-- MSEE Sem 3 -->
-      <div class="col-card ms3">
-        <div class="col-head"><span class="ctag ms3">MSEE</span><span class="ctitle">Semester 3</span></div>
+      <div class="col-card ms3" id="col-ms3">
+        <div class="col-head"><span class="ctag ms3" data-sem-tag="ms3">MSEE</span><span class="ctitle" data-sem-name="ms3">Semester 3</span></div>
 
         <!-- Compulsory -->
         <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--crimson);margin-bottom:6px;">Compulsory</div>
@@ -1480,8 +1501,8 @@
       </div>
 
       <!-- PhD EE -->
-      <div class="col-card phd">
-        <div class="col-head"><span class="ctag phd">PhD EE</span><span class="ctitle">Semester 1</span></div>
+      <div class="col-card phd" id="col-phd">
+        <div class="col-head"><span class="ctag phd" data-sem-tag="phd">PhD EE</span><span class="ctitle" data-sem-name="phd">Semester 1</span></div>
         <div class="sw">
           <select id="sel-phd" onchange="onPhdChange()">
             <option value="">— Select Course —</option>
@@ -1587,6 +1608,106 @@
     'ms3-rm':'MSEE Sem 3 — Compulsory',
     'ms1-comp':'MSEE Sem 1 — Compulsory'
   };
+
+  // ── SEMESTERS (admin-editable names, can be hidden; synced to settings/semesters) ──
+  const SEM_DOC = 'settings/semesters';
+  const SEM_KEYS = ['ms1','ms3','phd'];
+  const DEFAULT_SEMS = {
+    ms1: { tag:'MSEE',   name:'Semester 1', hidden:false },
+    ms3: { tag:'MSEE',   name:'Semester 3', hidden:false },
+    phd: { tag:'PhD EE', name:'Semester 1', hidden:false },
+  };
+  let SEMS = JSON.parse(JSON.stringify(DEFAULT_SEMS));
+  function semLabel(k) { return `${SEMS[k].tag} ${SEMS[k].name}`.trim(); }
+  function refreshSemLabels() {
+    SEM_KEYS.forEach(k => {
+      LABEL[k] = semLabel(k);
+      PROGRAM_LABEL[k] = semLabel(k);
+    });
+    LABEL['ms1-comp'] = semLabel('ms1') + ' — Compulsory';
+    LABEL['ms3-rm']   = semLabel('ms3') + ' — Compulsory';
+    SEM_KEYS.forEach(k => {
+      document.querySelectorAll(`[data-sem-tag="${k}"]`).forEach(e => e.textContent = SEMS[k].tag);
+      document.querySelectorAll(`[data-sem-name="${k}"]`).forEach(e => e.textContent = SEMS[k].name);
+      document.querySelectorAll(`[data-sem-label="${k}"]`).forEach(e => e.textContent = semLabel(k));
+      const col = document.getElementById('col-' + k);
+      if (col) col.style.display = SEMS[k].hidden ? 'none' : '';
+      document.querySelectorAll(`#cm-program-tabs [data-program="${k}"]`).forEach(e => e.style.display = SEMS[k].hidden ? 'none' : '');
+      if (SEMS[k].hidden) {
+        const sel = document.getElementById(PROGRAM_SELECT_IDS[k]); if (sel) sel.value = '';
+        const cs = document.getElementById(COMPULSORY_SELECT_IDS[k]); if (cs) cs.value = '';
+      }
+      document.querySelectorAll(`.cluster-limit-input[id$="-${k}"]`).forEach(inp => {
+        const cell = inp.closest('div[style*="display:flex"]'); if (cell) cell.style.opacity = SEMS[k].hidden ? '.35' : '';
+      });
+    });
+    const visible = SEM_KEYS.filter(k => !SEMS[k].hidden).length || 1;
+    const cc = document.querySelector('.course-columns');
+    if (cc) cc.style.gridTemplateColumns = window.innerWidth > 780 ? `repeat(${visible}, 1fr)` : '1fr';
+    if (typeof renderAllRows === 'function') { try { renderAllRows(); } catch(e){} }
+    if (typeof updateClusterStatusBanner === 'function') { try { updateClusterStatusBanner(); } catch(e){} }
+    const cmOpen = document.getElementById('course-manager-modal');
+    if (cmOpen && cmOpen.classList.contains('open') && typeof renderCMList === 'function') renderCMList();
+  }
+  function loadSemesters() {
+    db.doc(SEM_DOC).onSnapshot(snap => {
+      if (snap.exists && snap.data().sems) {
+        const d = snap.data().sems;
+        SEM_KEYS.forEach(k => { if (d[k]) SEMS[k] = Object.assign({}, DEFAULT_SEMS[k], d[k]); });
+      }
+      refreshSemLabels();
+      if (document.getElementById('semester-modal').classList.contains('open')) renderSemList();
+    }, err => console.warn('Could not load semesters:', err.message));
+  }
+  let semDraft = null;
+  function openSemesterModal() {
+    if (!adminMode) return;
+    semDraft = JSON.parse(JSON.stringify(SEMS));
+    document.getElementById('sem-save-status').textContent = '';
+    renderSemList();
+    document.getElementById('semester-modal').classList.add('open');
+  }
+  function closeSemesterModal() { document.getElementById('semester-modal').classList.remove('open'); }
+  function renderSemList() {
+    const wrap = document.getElementById('sem-list');
+    wrap.innerHTML = '';
+    SEM_KEYS.forEach(k => {
+      const d = semDraft[k];
+      const n = assignments.filter(a => a.cat && a.cat.indexOf(k) === 0).length;
+      const row = document.createElement('div');
+      row.className = 'sem-row' + (d.hidden ? ' hidden-sem' : '');
+      row.innerHTML = `
+        <input class="sem-tag"  value="${escapeHtml(d.tag)}"  placeholder="Programme" oninput="semDraft['${k}'].tag=this.value"/>
+        <input class="sem-name" value="${escapeHtml(d.name)}" placeholder="Semester name" oninput="semDraft['${k}'].name=this.value"/>
+        <button class="sem-del ${d.hidden ? 'restore' : ''}" onclick="toggleSemDeleted('${k}')">${d.hidden ? 'Restore' : 'Delete'}</button>
+        <div style="flex-basis:100%;font-size:11px;color:var(--text-lt);font-style:italic;">${d.hidden ? 'Deleted (hidden)' : 'Active'} · ${n} existing assignment${n!==1?'s':''}</div>`;
+      wrap.appendChild(row);
+    });
+  }
+  function toggleSemDeleted(k) {
+    if (!semDraft[k].hidden) {
+      const visible = SEM_KEYS.filter(x => !semDraft[x].hidden).length;
+      if (visible <= 1) { alert('At least one semester must remain.'); return; }
+      const n = assignments.filter(a => a.cat && a.cat.indexOf(k) === 0).length;
+      if (!confirm(`Delete "${semDraft[k].tag} ${semDraft[k].name}"?` + (n ? `\n\n${n} existing assignment(s) stay in the records, but faculty can no longer pick this semester.` : '') + '\n\nYou can restore it later.')) return;
+      semDraft[k].hidden = true;
+    } else semDraft[k].hidden = false;
+    renderSemList();
+  }
+  async function saveSemesters() {
+    if (!adminMode) return;
+    const st = document.getElementById('sem-save-status');
+    for (const k of SEM_KEYS) {
+      semDraft[k].tag = semDraft[k].tag.trim(); semDraft[k].name = semDraft[k].name.trim();
+      if (!semDraft[k].tag && !semDraft[k].name) { st.className='rest-save-status err'; st.textContent='Names cannot be empty.'; return; }
+    }
+    try {
+      await db.doc(SEM_DOC).set({ sems: semDraft }, { merge: true });
+      SEMS = JSON.parse(JSON.stringify(semDraft));
+      refreshSemLabels();
+      st.className='rest-save-status ok'; st.textContent='✓ Saved';
+    } catch (e) { st.className='rest-save-status err'; st.textContent='Save failed: ' + e.message; }
+  }
 
   let assignments  = [];
   let courseOwners = {};
@@ -2906,8 +3027,8 @@
   function updateClusterStatusBanner() {
     const banner = document.getElementById('ee-cluster-status');
     if (!banner) return;
-    const cats = ['ms1', 'ms3', 'phd'];
-    const catLabel = { ms1: 'MSEE Sem 1', ms3: 'MSEE Sem 3', phd: 'PhD EE' };
+    const cats = SEM_KEYS.filter(k => !SEMS[k].hidden);
+    const catLabel = { ms1: semLabel('ms1'), ms3: semLabel('ms3'), phd: semLabel('phd') };
     let rows = [];
     for (const cluster of CLUSTER_ORDER) {
       let parts = [];
@@ -3201,7 +3322,7 @@
   renderCMClusterSelect();
   renderCMClusterChips();
 
-  window.addEventListener('load', () => { renderAllCourseSelects(); loadRestrictions(); loadClusters(); loadCourseCatalog(); loadFromStorage(); });
+  window.addEventListener('load', () => { renderAllCourseSelects(); loadRestrictions(); loadClusters(); loadCourseCatalog(); loadSemesters(); loadFromStorage(); });
 </script>
 </body>
 </html>
