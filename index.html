@@ -1147,7 +1147,7 @@
 
     <div class="rest-section">
       <div class="rest-section-title">Cluster Limits per Semester (MSEE &amp; PhD EE)</div>
-      <div class="rest-label" style="margin-bottom:10px;font-size:12px;">Each of the 5 clusters caps independently — MSEE Sem 1: 1/cluster, MSEE Sem 3: 2/cluster, PhD EE Sem 1: 3/cluster (adjustable). Set 0 to disable.</div>
+      <div class="rest-label" id="cluster-limit-note" style="margin-bottom:10px;font-size:12px;"></div>
       <div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:4px;padding:0 12px;">
         <div></div>
         <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-lt);text-align:center;" data-sem-label="ms1" data-sem-head="ms1">MSEE Sem 1</div>
@@ -1681,6 +1681,7 @@
     if (cc) cc.style.gridTemplateColumns = window.innerWidth > 780 ? `repeat(${visible}, 1fr)` : '1fr';
     if (typeof renderAllRows === 'function') { try { renderAllRows(); } catch(e){} }
     if (typeof updateClusterStatusBanner === 'function') { try { updateClusterStatusBanner(); } catch(e){} }
+    if (typeof updateClusterLimitNote === 'function') { try { updateClusterLimitNote(); } catch(e){} }
     const cmOpen = document.getElementById('course-manager-modal');
     if (cmOpen && cmOpen.classList.contains('open') && typeof renderCMList === 'function') renderCMList();
   }
@@ -2286,12 +2287,34 @@
     await saveCourseCatalog();
   }
 
+
+  // Live description of the cluster caps: reflects the current number of clusters,
+  // semester names, and the cap values currently entered in the limit fields.
+  function updateClusterLimitNote() {
+    const el = document.getElementById('cluster-limit-note');
+    if (!el) return;
+    const n = CLUSTERS.length;
+    const cl = restrictions.clusterLimits || DEFAULT_CLUSTER_LIMITS;
+    const parts = ['ms1','ms3','phd'].filter(k => !(SEMS[k] && SEMS[k].hidden)).map(sem => {
+      const vals = CLUSTER_ORDER.map(c => {
+        const inp = document.getElementById(`cl-${c}-${sem}`);
+        if (inp && inp.value !== '') return parseInt(inp.value, 10) || 0;
+        return (cl[c] && cl[c][sem] !== undefined) ? cl[c][sem] : DEFAULT_CAP_BY_CAT[sem];
+      });
+      const allSame = vals.length > 0 && vals.every(v => v === vals[0]);
+      return `${semLabel(sem)}: ${allSame ? vals[0] + '/cluster' : 'varies by cluster'}`;
+    });
+    if (n === 0) { el.textContent = 'No clusters defined yet — add one via "Manage Courses".'; return; }
+    el.textContent = `${n === 1 ? 'The 1 cluster caps' : `Each of the ${n} clusters caps independently`} — ${parts.join(', ')} (adjustable). Set 0 to disable.`;
+  }
+
   function renderClusterLimitRows() {
     const wrap = document.getElementById('cluster-limit-rows');
     if (!wrap) return;
     wrap.innerHTML = '';
     if (CLUSTERS.length === 0) {
       wrap.innerHTML = '<div style="font-size:12px;color:var(--text-lt);font-style:italic;padding:6px 0;">No clusters defined yet — add one via "Manage Courses".</div>';
+      updateClusterLimitNote();
       return;
     }
     CLUSTERS.forEach(c => {
@@ -2313,6 +2336,7 @@
       wrap.appendChild(div);
     });
     syncModalInputs();
+    updateClusterLimitNote();
   }
 
   /* ── COURSE CATALOG (admin-editable course lists per program/cluster) ── */
@@ -2481,7 +2505,7 @@
     document.getElementById('combo-preview-text').textContent = preview;
   }
 
-  function onStepperChange() { updateComboPreview(); }
+  function onStepperChange() { updateComboPreview(); updateClusterLimitNote(); }
 
   function updateToggleStates() {
     const showPopupEl = document.getElementById('r-showPopup');
@@ -2513,6 +2537,7 @@
     let val = parseInt(el.value, 10) + delta;
     val = Math.max(0, Math.min(20, val));
     el.value = val;
+    updateClusterLimitNote();
   }
 
   function onToggleChange() { updateToggleStates(); }
@@ -2588,6 +2613,7 @@
   function openCourseManagerModal() {
     if (!adminMode) return;
     cmState.editingIndex = null;
+    cmPendingRenames = [];
     renderCMClusterChips();
     renderCMClusterSelect();
     switchCMProgram('ms1');
@@ -2661,12 +2687,47 @@
     });
   }
 
+
+  // Renames made in Manage Courses are remembered until "Save to Database", then
+  // applied to existing assignment records so the table matches the edited course.
+  let cmPendingRenames = [];
+  function trackCMRename(program, cluster, oldStr, newStr) {
+    if (oldStr === newStr) return;
+    const cat = cluster === 'compulsory' ? COMP_CAT[program] : program;
+    if (!cat) return;
+    const hit = cmPendingRenames.find(r => r.cat === cat && r.current === oldStr);
+    if (hit) { hit.current = newStr; }
+    else cmPendingRenames.push({ cat, original: oldStr, current: newStr });
+    cmPendingRenames = cmPendingRenames.filter(r => r.original !== r.current);
+  }
+
+  async function applyPendingRenames() {
+    const renames = cmPendingRenames;
+    cmPendingRenames = [];
+    const jobs = [];
+    renames.forEach(r => {
+      assignments.filter(a => a.cat === r.cat && a.course === r.original)
+                 .forEach(a => jobs.push({ id: a.id, course: r.current }));
+    });
+    if (!jobs.length) return;
+    if (!confirm(`${jobs.length} existing assignment record(s) use courses you renamed.\n\nOK = update them to the new names\nCancel = keep the old names in records`)) return;
+    syncStatus('saving', 'Updating records…');
+    try {
+      await Promise.all(jobs.map(j => db.collection(COL).doc(j.id).update({ course: j.course })));
+      syncStatus('ok', `Updated ${jobs.length} record(s)`);
+    } catch (e) {
+      syncStatus('error', 'Record update failed — ' + e.message);
+    }
+  }
+
   function saveCMEdit(idx, row) {
     const code  = row.querySelector('.cm-edit-code').value;
     const title = row.querySelector('.cm-edit-title').value;
     if (!title.trim()) { alert('Course title cannot be empty.'); return; }
     const newStr = joinCourseString(code, title);
+    const oldStr = COURSE_CATALOG[cmState.program][cmState.cluster][idx];
     COURSE_CATALOG[cmState.program][cmState.cluster][idx] = newStr;
+    trackCMRename(cmState.program, cmState.cluster, oldStr, newStr);
     cmState.editingIndex = null;
     renderCMList();
   }
@@ -2702,6 +2763,7 @@
     statusEl.textContent = 'Saving…'; statusEl.className = 'rest-save-status';
     try {
       await db.doc(COURSES_DOC).set({ catalog: COURSE_CATALOG }, { merge: true });
+      await applyPendingRenames();
       rebuildCourseClusterMap();
       renderAllCourseSelects();
       statusEl.textContent = 'Saved to database successfully.';
