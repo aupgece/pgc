@@ -609,6 +609,11 @@
     .comp-admin-btn:hover { color: var(--teal); border-color: var(--teal); }
     .comp-admin-btn.danger:hover { color: var(--crimson); border-color: var(--crimson); }
 
+
+    .comp-restore { display: none; margin-bottom: 14px; }
+    body.admin-mode .comp-restore.show { display: block; }
+    .comp-hidden { display: none !important; }
+
     /* ── DELETE BTN ── */
     .del-btn {
       background: none;
@@ -1460,6 +1465,8 @@
       <div class="col-card ms1" id="col-ms1">
         <div class="col-head"><span class="ctag ms1" data-sem-tag="ms1">MSEE</span><span class="ctitle" data-sem-name="ms1">Semester 1</span></div>
 
+        <div id="comp-restore-ms1" class="comp-restore"><button type="button" class="comp-admin-btn" onclick="setCompulsoryVisible('ms1', true)">+ Add Compulsory dropdown</button></div>
+        <div id="comp-wrap-ms1">
         <!-- Compulsory -->
         <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--crimson);margin-bottom:6px;">Compulsory</div>
         <div style="margin-bottom:14px;">
@@ -1472,12 +1479,14 @@
             <button type="button" class="comp-admin-btn" onclick="compAdminAdd('ms1')">+ Add</button>
             <button type="button" class="comp-admin-btn" onclick="compAdminEdit('ms1')">✎ Edit selected</button>
             <button type="button" class="comp-admin-btn danger" onclick="compAdminDelete('ms1')">✕ Remove selected</button>
+            <button type="button" class="comp-admin-btn danger" onclick="setCompulsoryVisible('ms1', false)">⊘ Remove dropdown</button>
           </div>
           <div class="inline-notice" id="notice-ms1-comp"></div>
         </div>
 
         <!-- Divider -->
         <div style="border-top:1px solid var(--border);margin-bottom:12px;"></div>
+        </div>
 
         <!-- Elective -->
         <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ms1);margin-bottom:6px;">Elective</div>
@@ -1493,6 +1502,8 @@
       <div class="col-card ms3" id="col-ms3">
         <div class="col-head"><span class="ctag ms3" data-sem-tag="ms3">MSEE</span><span class="ctitle" data-sem-name="ms3">Semester 3</span></div>
 
+        <div id="comp-restore-ms3" class="comp-restore"><button type="button" class="comp-admin-btn" onclick="setCompulsoryVisible('ms3', true)">+ Add Compulsory dropdown</button></div>
+        <div id="comp-wrap-ms3">
         <!-- Compulsory -->
         <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--crimson);margin-bottom:6px;">Compulsory</div>
         <div style="margin-bottom:14px;">
@@ -1505,12 +1516,14 @@
             <button type="button" class="comp-admin-btn" onclick="compAdminAdd('ms3')">+ Add</button>
             <button type="button" class="comp-admin-btn" onclick="compAdminEdit('ms3')">✎ Edit selected</button>
             <button type="button" class="comp-admin-btn danger" onclick="compAdminDelete('ms3')">✕ Remove selected</button>
+            <button type="button" class="comp-admin-btn danger" onclick="setCompulsoryVisible('ms3', false)">⊘ Remove dropdown</button>
           </div>
           <div class="inline-notice" id="notice-ms3-rm"></div>
         </div>
 
         <!-- Divider -->
         <div style="border-top:1px solid var(--border);margin-bottom:12px;"></div>
+        </div>
 
         <!-- Elective -->
         <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ms3);margin-bottom:6px;">Elective</div>
@@ -2139,6 +2152,7 @@
         if (d.clusterLimits!== undefined) restrictions.clusterLimits= d.clusterLimits;
         if (d.showPopup    !== undefined) restrictions.showPopup    = d.showPopup;
         if (d.popupContent !== undefined) restrictions.popupContent = d.popupContent;
+        if (d.compulsoryVisible !== undefined) restrictions.compulsoryVisible = d.compulsoryVisible;
       }
       applyRestrictionsToUI();
       applyPopupSettings();
@@ -2406,6 +2420,7 @@
   }
 
   function applyRestrictionsToUI() {
+    applyCompulsoryVisibility();
     document.getElementById('rule-combo-sentence').textContent = buildRuleSentence();
     syncModalInputs();
   }
@@ -2702,6 +2717,40 @@
     if (e.target === this) closeCourseManagerModal();
   });
 
+
+
+  /* ── COMPULSORY DROPDOWN: show / hide the whole menu (admin) ── */
+  function isCompulsoryVisible(prog) {
+    const v = restrictions.compulsoryVisible;
+    return !(v && v[prog] === false);
+  }
+
+  function applyCompulsoryVisibility() {
+    Object.keys(COMPULSORY_SELECT_IDS).forEach(prog => {
+      const show = isCompulsoryVisible(prog);
+      const wrap = document.getElementById('comp-wrap-' + prog);
+      const restore = document.getElementById('comp-restore-' + prog);
+      if (wrap) wrap.classList.toggle('comp-hidden', !show);
+      if (restore) restore.classList.toggle('show', !show);
+      if (!show) {
+        const sel = document.getElementById(COMPULSORY_SELECT_IDS[prog]);
+        if (sel) sel.value = '';
+      }
+    });
+  }
+
+  async function setCompulsoryVisible(prog, show) {
+    if (!adminMode) return;
+    if (!show && !confirm(`Remove the Compulsory dropdown from ${PROGRAM_LABEL[prog]}? Faculty will no longer see it. Your list of compulsory courses is kept, and you can add the dropdown back any time.`)) return;
+    const next = { ...(restrictions.compulsoryVisible || {}), [prog]: show };
+    restrictions.compulsoryVisible = next;
+    applyCompulsoryVisibility();
+    try {
+      await db.doc(SETTINGS_DOC).set({ compulsoryVisible: next }, { merge: true });
+    } catch (e) {
+      alert('Failed to save: ' + e.message);
+    }
+  }
 
   /* ── COMPULSORY COURSES: inline admin add / edit / remove ── */
   const COMP_CAT = { ms1: 'ms1-comp', ms3: 'ms3-rm' };
