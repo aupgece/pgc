@@ -276,6 +276,19 @@
   }
   .btn-export:hover { background: var(--gold); transform: translateY(-1px); }
 
+  /* ── ADMIN: ELECTIVE COURSE LIMITS ── */
+  .limit-field { display: flex; flex-direction: column; gap: 4px; }
+  .limit-field label {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--text-lt);
+  }
+  .limit-field input[type=number] {
+    width: 76px; background: #fff; border: 1px solid var(--border); color: var(--text);
+    font-family: 'EB Garamond', serif; font-size: 15px; padding: 8px 10px; outline: none;
+  }
+  .limit-field input[type=number]:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(26,39,68,.08); }
+  #limits-save-status { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+
   .table-wrap { overflow-x: auto; border: 1px solid var(--border); margin-bottom: 10px; }
   table { width: 100%; border-collapse: collapse; background: #fff; }
   thead th {
@@ -357,6 +370,45 @@
     background: none; border: 1px solid var(--border-dk); color: var(--text-lt);
     font-family: 'Playfair Display', serif; font-weight: 700; font-size: 13px; padding: 10px 20px; cursor: pointer;
   }
+  /* ── ADMIN SETTINGS EDITOR ── */
+  .settings-card { background: var(--cream); border: 1px solid var(--border); border-top: 3px solid var(--crimson); padding: 20px; }
+  .settings-grid { display: grid; grid-template-columns: 1fr 1.3fr 1.6fr; gap: 14px; margin-bottom: 8px; }
+  @media (max-width: 800px) { .settings-grid { grid-template-columns: 1fr; } }
+  .settings-card label.sl {
+    display: block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--text-lt); margin-bottom: 6px;
+  }
+  .settings-card input[type=text], .settings-card input[type=number], .settings-card textarea {
+    width: 100%; background: #fff; border: 1px solid var(--border); color: var(--text);
+    font-family: 'EB Garamond', serif; font-size: 15px; padding: 9px 12px; outline: none;
+  }
+  .settings-card textarea { min-height: 84px; resize: vertical; line-height: 1.5; font-size: 14px; }
+  .settings-card input:focus, .settings-card textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(26,39,68,.08); }
+  .settings-sub { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 15px; color: var(--navy); margin: 22px 0 10px; }
+  .prog-edit { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--navy); padding: 16px; margin-bottom: 14px; }
+  .prog-edit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .prog-edit-head .pe-id { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-lt); }
+  .prog-edit-head .pe-actions { margin-left: auto; display: flex; gap: 6px; }
+  .pe-actions button {
+    background: none; border: 1px solid var(--border-dk); font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; padding: 5px 10px; cursor: pointer; color: var(--navy);
+  }
+  .pe-actions button:hover { background: var(--navy); color: #fff; }
+  .pe-actions button.danger { color: var(--crimson); border-color: rgba(139,26,26,.4); }
+  .pe-actions button.danger:hover { background: var(--crimson); color: #fff; }
+  .pe-row { display: grid; grid-template-columns: 2fr 110px 80px 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 800px) { .pe-row { grid-template-columns: 1fr 1fr; } }
+  .pe-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 800px) { .pe-row2 { grid-template-columns: 1fr; } }
+  .pe-hint { font-size: 11.5px; color: var(--text-lt); font-style: italic; margin-top: 4px; line-height: 1.4; }
+  .settings-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .btn-danger { background: var(--crimson) !important; }
+  .btn-danger:hover { background: #a82424 !important; }
+  .btn-ghost {
+    background: none; border: 1px solid var(--navy); color: var(--navy);
+    font-family: 'Playfair Display', serif; font-weight: 700; font-size: 12.5px; padding: 9px 18px; cursor: pointer;
+  }
+  .btn-ghost:hover { background: var(--navy); color: #fff; }
   .shake { animation: shake .4s; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
 </style>
@@ -367,11 +419,11 @@
   <div class="content-card">
     <header>
       <div>
-        <div class="institution">Air University Islamabad</div>
+        <div class="institution" id="hdr-institution">Air University Islamabad</div>
         <h1>Student Course <em>Selection</em></h1>
-        <div class="header-sub">Postgraduate Program — Department of Electrical Engineering</div>
+        <div class="header-sub" id="hdr-sub">Postgraduate Program — Department of Electrical Engineering</div>
       </div>
-      <div class="ver-badge">Fall 2026</div>
+      <div class="ver-badge" id="hdr-term">Fall 2026</div>
     </header>
 
     <div class="sync-bar">
@@ -402,26 +454,12 @@
           <div class="sw">
             <select id="s-class" onchange="onProgramChange()">
               <option value="">— Select Semester —</option>
-              <option value="ms1">MSEE — Semester 1</option>
-              <option value="ms3">MSEE — Semester 3</option>
-              <option value="phd">PhD EE — Semester 1</option>
             </select>
           </div>
         </div>
       </div>
 
-      <div class="prog-banner ms1" id="banner-ms1">
-        <span>ℹ️</span>
-        <span><b>MSEE Semester 1</b> — select <b>1 elective course</b> in addition to the compulsory courses shown below.</span>
-      </div>
-      <div class="prog-banner ms3" id="banner-ms3">
-        <span>ℹ️</span>
-        <span><b>MSEE Semester 3</b> — select <b>2 elective courses</b> in addition to the compulsory course shown below.</span>
-      </div>
-      <div class="prog-banner phd" id="banner-phd">
-        <span>ℹ️</span>
-        <span><b>PhD EE Semester 1</b> — select <b>2 elective courses</b> from the offerings below.</span>
-      </div>
+      <div class="prog-banner" id="prog-banner"></div>
 
       <!-- STEP II — COURSES -->
       <div id="course-area" style="display:none;">
@@ -438,7 +476,7 @@
 
         <div class="step-head">
           <div class="step-num">3</div>
-          <div class="step-title">Elective Course Offerings — Fall 2026</div>
+          <div class="step-title">Elective Course Offerings — <span class="term-name">Fall 2026</span></div>
           <div class="step-rule"></div>
         </div>
 
@@ -459,13 +497,13 @@
         </div>
       </div>
 
-      <div class="empty-state" id="empty-state">Please select your Class / Semester above to view the courses offered for Fall 2026.</div>
+      <div class="empty-state" id="empty-state">Please select your Class / Semester above to view the courses offered for <span class="term-name">Fall 2026</span>.</div>
 
       <!-- ALL SUBMITTED SELECTIONS (visible to everyone) -->
       <div id="submitted-selections-section">
         <div class="divider-title">
           <div class="dt-icon">4</div>
-          <div class="dt-text">All Submitted Course Selections — Fall 2026</div>
+          <div class="dt-text">All Submitted Course Selections — <span class="term-name">Fall 2026</span></div>
           <div class="dt-rule"></div>
           <div class="admin-bar">
             <div class="admin-badge" id="admin-badge">
@@ -481,9 +519,6 @@
           <div class="sw" style="min-width:190px;">
             <select id="f-program" onchange="renderSelectionsTable()">
               <option value="">All Semesters</option>
-              <option value="ms1">MSEE Semester 1</option>
-              <option value="ms3">MSEE Semester 3</option>
-              <option value="phd">PhD EE Semester 1</option>
             </select>
           </div>
           <input type="text" id="f-search" placeholder="Search by name or reg. no…" oninput="renderSelectionsTable()"/>
@@ -509,11 +544,41 @@
         </div>
       </div>
 
+      <!-- ADMIN SETTINGS (term name, semesters, electives, compulsory courses) -->
+      <div id="admin-settings-section" style="display:none;">
+        <div class="divider-title">
+          <div class="dt-icon">A</div>
+          <div class="dt-text">Admin — Term, Semesters &amp; Courses</div>
+          <div class="dt-rule"></div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-grid">
+            <div><label class="sl" for="cfg-term">Term / Semester Name</label><input type="text" id="cfg-term" placeholder="e.g. Spring 2027" oninput="markDirty()"/></div>
+            <div><label class="sl" for="cfg-inst">Institution</label><input type="text" id="cfg-inst" oninput="markDirty()"/></div>
+            <div><label class="sl" for="cfg-sub">Subtitle</label><input type="text" id="cfg-sub" oninput="markDirty()"/></div>
+          </div>
+
+          <div class="settings-sub">Semesters / Classes offered to students</div>
+          <div id="prog-editor"></div>
+
+          <div class="settings-actions">
+            <button class="btn-ghost" onclick="addProgramDraft()">+ Add Semester</button>
+            <button class="btn-export" onclick="saveAdminSettings()">Save All Changes</button>
+            <button class="btn-ghost" onclick="discardDraft()">Discard Edits</button>
+            <span id="settings-save-status" style="font-family:'JetBrains Mono',monospace;font-size:11.5px;"></span>
+          </div>
+          <div class="settings-actions" style="border-top:1px dashed var(--border);margin-top:14px;">
+            <button class="btn btn-danger" style="padding:9px 18px;font-size:12.5px;" onclick="clearAllSelections()">Delete ALL Submissions (start new term)</button>
+            <span style="font-size:12px;color:var(--text-lt);font-style:italic;">Use after changing the term name so the new term starts with an empty list.</span>
+          </div>
+        </div>
+      </div>
+
       <!-- COURSE-WISE SELECTION REPORT (admin only — how many students per course) -->
       <div id="course-report-section" style="display:none;">
         <div class="divider-title">
           <div class="dt-icon">5</div>
-          <div class="dt-text">Course-wise Selection Report — Fall 2026</div>
+          <div class="dt-text">Course-wise Selection Report — <span class="term-name">Fall 2026</span></div>
           <div class="dt-rule"></div>
         </div>
 
@@ -521,9 +586,6 @@
           <div class="sw" style="min-width:190px;">
             <select id="cr-program" onchange="renderCourseReport()">
               <option value="">All Semesters</option>
-              <option value="ms1">MSEE Semester 1</option>
-              <option value="ms3">MSEE Semester 3</option>
-              <option value="phd">PhD EE Semester 1</option>
             </select>
           </div>
           <div class="sw" style="min-width:170px;">
@@ -593,9 +655,7 @@
         <label for="edit-program">Class / Semester</label>
         <div class="sw">
           <select id="edit-program" onchange="onEditProgramChange()">
-            <option value="ms1">MSEE — Semester 1</option>
-            <option value="ms3">MSEE — Semester 3</option>
-            <option value="phd">PhD EE — Semester 1</option>
+
           </select>
         </div>
       </div>
@@ -638,14 +698,32 @@
   const ASSIGN_COL   = 'faculty-assignments-v1';   // courses faculty have offered to teach
   const COURSES_DOC  = 'settings/courses';         // live course catalog (for cluster grouping)
   const SELECT_COL   = 'student-course-selections-v1'; // where student picks are stored
+  const LIMITS_DOC   = 'settings/electiveLimits';  // legacy elective limits (still read + kept in sync)
+  const CONFIG_DOC   = 'settings/studentSelectionConfig'; // admin-editable term name, semesters, compulsory/elective setup
 
-  // Required elective counts per semester — adjust here if the department policy changes.
-  const REQUIRED_ELECTIVES = { ms1: 1, ms3: 2, phd: 2 };
-  const PROGRAM_LABEL = { ms1: 'MSEE Semester 1', ms3: 'MSEE Semester 3', phd: 'PhD EE Semester 1' };
   const ADMIN_PASSWORD = 'pg2026'; // same password as the Faculty Course Allocation admin page
   let adminMode = false;
-  // cat used on the compulsory doc(s) tied to each program, mirrors the faculty allocation page
-  const COMPULSORY_CAT = { ms1: 'ms1-comp', ms3: 'ms3-rm', phd: null };
+
+  /* ── ADMIN-EDITABLE CONFIG (falls back to these defaults until admin saves) ── */
+  const DEFAULT_TERM = 'Fall 2026';
+  const DEFAULT_INSTITUTION = 'Air University Islamabad';
+  const DEFAULT_SUBTITLE = 'Postgraduate Program — Department of Electrical Engineering';
+  const PALETTE = ['#1a5f5f','#a05418','#4e2060','#1a4230','#8b1a1a','#0d1b3e','#7a6a00','#2f6f9f'];
+  // compCat = category code used on the faculty allocation page for that semester's compulsory courses
+  // cat     = category code used there for electives (defaults to the semester id)
+  const DEFAULT_PROGRAMS = [
+    { id: 'ms1', label: 'MSEE Semester 1',   required: 1, color: '#1a5f5f', cat: 'ms1', compCat: 'ms1-comp', extraElectives: [] },
+    { id: 'ms3', label: 'MSEE Semester 3',   required: 2, color: '#a05418', cat: 'ms3', compCat: 'ms3-rm',   extraElectives: [] },
+    { id: 'phd', label: 'PhD EE Semester 1', required: 2, color: '#4e2060', cat: 'phd', compCat: '',         extraElectives: [] },
+  ];
+  let CONFIG = null;          // raw settings doc (null until admin saves once)
+  let LEGACY_LIMITS = {};     // settings/electiveLimits values
+  let TERM_NAME = DEFAULT_TERM, INSTITUTION = DEFAULT_INSTITUTION, SUBTITLE = DEFAULT_SUBTITLE;
+  let PROGRAMS = [];
+  let PROGRAM_LABEL = {};
+  let REQUIRED_ELECTIVES = {};
+  let COMPULSORY_CAT = {};
+  let ORPHAN_LABEL = {};      // labels of semesters that were deleted but still have submissions
 
   const CLUSTER_ORDER = ['electromagnetics','communication','power','control','ml'];
   const CLUSTER_LABEL = {
@@ -658,10 +736,10 @@
 
   const DEFAULT_COURSE_CATALOG = {
     ms1: { electromagnetics: [], communication: [], power: [], control: [], ml: [],
-      compulsory: ["EE651 — Linear Systems", "EE631 — Stochastic Processes", "Fehm-e-Quran"] },
+      compulsory: ["EE651 — Linear Systems", "EE631 — Stochastic Processes"] },
     ms3: { electromagnetics: [], communication: [], power: [], control: [], ml: [],
       compulsory: ["EE710 — Research Methodology"] },
-    phd: { electromagnetics: [], communication: [], power: [], control: [], ml: [], compulsory: ["Fehm-e-Quran"] },
+    phd: { electromagnetics: [], communication: [], power: [], control: [], ml: [], compulsory: [] },
   };
 
   let COURSE_CATALOG = JSON.parse(JSON.stringify(DEFAULT_COURSE_CATALOG));
@@ -671,7 +749,7 @@
 
   function rebuildCourseClusterMap() {
     const map = {};
-    ['ms1','ms3','phd'].forEach(prog => {
+    Object.keys(COURSE_CATALOG).forEach(prog => {
       const progData = COURSE_CATALOG[prog] || {};
       CLUSTER_ORDER.forEach(group => {
         (progData[group] || []).forEach(course => { map[course] = group; });
@@ -692,7 +770,8 @@
       if (snap.exists && snap.data().catalog) {
         const d = snap.data();
         const merged = JSON.parse(JSON.stringify(DEFAULT_COURSE_CATALOG));
-        ['ms1','ms3','phd'].forEach(prog => {
+        Object.keys(d.catalog).forEach(prog => {
+          if (!merged[prog]) merged[prog] = { electromagnetics: [], communication: [], power: [], control: [], ml: [], compulsory: [] };
           if (d.catalog[prog]) {
             CLUSTER_ORDER.forEach(g => { if (Array.isArray(d.catalog[prog][g])) merged[prog][g] = d.catalog[prog][g]; });
             if (Array.isArray(d.catalog[prog].compulsory)) merged[prog].compulsory = d.catalog[prog].compulsory;
@@ -704,6 +783,282 @@
       renderCompulsory();
       renderElectives();
     });
+  }
+
+  /* ── PROGRAM HELPERS ── */
+  function hexA(hex, a) {
+    const h = (hex || '#0d1b3e').replace('#','');
+    const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function getProgram(id) { return PROGRAMS.find(p => p.id === id); }
+  function labelOf(id, fallback) { return PROGRAM_LABEL[id] || ORPHAN_LABEL[id] || fallback || id; }
+  function progColor(id) { const p = getProgram(id); return p ? p.color : '#5a5040'; }
+  function progChip(id, fallback) {
+    const c = progColor(id);
+    return `<span class="tc-prog" style="color:${c};border-color:${hexA(c,.4)};background:${hexA(c,.07)};">${escapeHtml(labelOf(id, fallback))}</span>`;
+  }
+  function getCompulsory(id) {
+    const p = getProgram(id);
+    if (p && Array.isArray(p.compulsory)) return p.compulsory;
+    return (COURSE_CATALOG[id] && COURSE_CATALOG[id].compulsory) || [];
+  }
+  function getOffered(id) {
+    const p = getProgram(id);
+    const cat = (p && p.cat) || id;
+    const fromFaculty = assignments.filter(a => a.cat === cat && !a.isCompulsory && !a.isRM);
+    const extras = ((p && p.extraElectives) || [])
+      .filter(e => e.course && !fromFaculty.some(a => a.course === e.course))
+      .map(e => ({ id: 'x:' + e.course, course: e.course, faculty: e.faculty || '' }));
+    return [...fromFaculty, ...extras];
+  }
+  function facLine(item) {
+    return item.faculty ? 'Offered by ' + escapeHtml(item.faculty) : 'Offered — faculty to be assigned';
+  }
+  function normProgram(p) {
+    return {
+      id: String(p.id),
+      label: String(p.label || p.id),
+      required: Number.isInteger(p.required) && p.required >= 0 ? p.required : 1,
+      color: p.color || PALETTE[0],
+      cat: p.cat || String(p.id),
+      compCat: p.compCat || '',
+      compulsory: Array.isArray(p.compulsory) ? p.compulsory.map(String) : undefined,
+      extraElectives: Array.isArray(p.extraElectives) ? p.extraElectives.filter(e => e && e.course) : []
+    };
+  }
+
+  function buildProgramsFromConfig() {
+    if (CONFIG && Array.isArray(CONFIG.programs) && CONFIG.programs.length) {
+      PROGRAMS = CONFIG.programs.map(normProgram);
+    } else {
+      PROGRAMS = DEFAULT_PROGRAMS.map(p => normProgram({ ...p,
+        required: typeof LEGACY_LIMITS[p.id] === 'number' ? LEGACY_LIMITS[p.id] : p.required }));
+    }
+    TERM_NAME   = (CONFIG && CONFIG.termName)    || DEFAULT_TERM;
+    INSTITUTION = (CONFIG && CONFIG.institution) || DEFAULT_INSTITUTION;
+    SUBTITLE    = (CONFIG && CONFIG.subtitle)    || DEFAULT_SUBTITLE;
+    PROGRAM_LABEL = {}; REQUIRED_ELECTIVES = {}; COMPULSORY_CAT = {};
+    PROGRAMS.forEach(p => {
+      PROGRAM_LABEL[p.id] = p.label;
+      REQUIRED_ELECTIVES[p.id] = p.required;
+      COMPULSORY_CAT[p.id] = p.compCat || null;
+    });
+  }
+
+  function fillSelect(selId, includeBlank, blankText, extraOpt) {
+    const el = document.getElementById(selId);
+    if (!el) return;
+    const prev = el.value;
+    let html = includeBlank ? `<option value="">${escapeHtml(blankText)}</option>` : '';
+    PROGRAMS.forEach(p => { html += `<option value="${escapeAttr(p.id)}">${escapeHtml(p.label)}</option>`; });
+    if (extraOpt) html += `<option value="${escapeAttr(extraOpt.id)}">${escapeHtml(extraOpt.label)}</option>`;
+    el.innerHTML = html;
+    el.value = [...el.options].some(o => o.value === prev) ? prev : (includeBlank ? '' : (el.options[0] ? el.options[0].value : ''));
+  }
+
+  function applyConfig() {
+    buildProgramsFromConfig();
+    document.title = `Student Course Selection — ${TERM_NAME} | ${INSTITUTION}`;
+    document.getElementById('hdr-institution').textContent = INSTITUTION;
+    document.getElementById('hdr-sub').textContent = SUBTITLE;
+    document.getElementById('hdr-term').textContent = TERM_NAME;
+    document.querySelectorAll('.term-name').forEach(e => e.textContent = TERM_NAME);
+
+    const before = document.getElementById('s-class').value;
+    fillSelect('s-class', true, '— Select Semester —');
+    fillSelect('f-program', true, 'All Semesters');
+    fillSelect('cr-program', true, 'All Semesters');
+    if (!editingId) fillSelect('edit-program', false);
+    if (before && document.getElementById('s-class').value !== before) onProgramChange();
+    else if (before) onProgramChange(true);
+
+    renderSelectionsStats();
+    renderSelectionsTable();
+    renderCourseReport();
+    renderCompulsory();
+    renderElectives();
+    if (adminMode && !draftDirty) initDraft();
+  }
+
+  function loadConfig() {
+    db.doc(CONFIG_DOC).onSnapshot(snap => {
+      CONFIG = snap.exists ? snap.data() : null;
+      applyConfig();
+    }, err => { applyConfig(); });
+  }
+
+  /* ── LOAD LEGACY ELECTIVE LIMITS (used only until admin saves the new config) ── */
+  function loadCourseLimits() {
+    db.doc(LIMITS_DOC).onSnapshot(snap => {
+      LEGACY_LIMITS = snap.exists ? (snap.data() || {}) : {};
+      applyConfig();
+    }, err => {});
+  }
+
+  /* ── ADMIN: SETTINGS EDITOR ── */
+  let draft = null;          // { term, inst, sub, programs:[...] }
+  let draftDirty = false;
+
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20); }
+  function markDirty() { draftDirty = true; }
+
+  function initDraft() {
+    draft = {
+      term: TERM_NAME, inst: INSTITUTION, sub: SUBTITLE,
+      programs: PROGRAMS.map(p => ({
+        id: p.id, label: p.label, required: p.required, color: p.color, cat: p.cat, compCat: p.compCat,
+        compText: getCompulsory(p.id).join('\n'),
+        extraText: (p.extraElectives || []).map(e => e.faculty ? `${e.course} | ${e.faculty}` : e.course).join('\n')
+      }))
+    };
+    draftDirty = false;
+    document.getElementById('cfg-term').value = draft.term;
+    document.getElementById('cfg-inst').value = draft.inst;
+    document.getElementById('cfg-sub').value = draft.sub;
+    renderProgEditor();
+  }
+  function discardDraft() { initDraft(); setSettingsStatus('Edits discarded.', 'var(--text-lt)'); }
+
+  function setSettingsStatus(t, color) {
+    const el = document.getElementById('settings-save-status');
+    el.textContent = t; el.style.color = color;
+  }
+
+  function renderProgEditor() {
+    const box = document.getElementById('prog-editor');
+    if (!draft) { box.innerHTML = ''; return; }
+    if (draft.programs.length === 0) {
+      box.innerHTML = '<div class="no-offer">No semesters defined. Click “+ Add Semester”.</div>';
+      return;
+    }
+    box.innerHTML = draft.programs.map((p, i) => `
+      <div class="prog-edit" style="border-left-color:${escapeAttr(p.color)};">
+        <div class="prog-edit-head">
+          <span class="pe-id">ID: ${escapeHtml(p.id)}</span>
+          <div class="pe-actions">
+            <button ${i === 0 ? 'disabled' : ''} onclick="moveProgDraft(${i},-1)">▲</button>
+            <button ${i === draft.programs.length - 1 ? 'disabled' : ''} onclick="moveProgDraft(${i},1)">▼</button>
+            <button class="danger" onclick="removeProgDraft(${i})">Remove</button>
+          </div>
+        </div>
+        <div class="pe-row">
+          <div><label class="sl">Semester name</label><input type="text" value="${escapeAttr(p.label)}" oninput="setDraft(${i},'label',this.value)"/></div>
+          <div><label class="sl">Electives req.</label><input type="number" min="0" max="20" step="1" value="${escapeAttr(p.required)}" oninput="setDraft(${i},'required',this.value)"/></div>
+          <div><label class="sl">Colour</label><input type="color" value="${escapeAttr(p.color)}" style="width:100%;height:38px;border:1px solid var(--border);background:#fff;padding:2px;" oninput="setDraft(${i},'color',this.value)"/></div>
+          <div><label class="sl">Elective category code</label><input type="text" value="${escapeAttr(p.cat)}" oninput="setDraft(${i},'cat',this.value)"/></div>
+          <div><label class="sl">Compulsory category code</label><input type="text" value="${escapeAttr(p.compCat)}" placeholder="(none)" oninput="setDraft(${i},'compCat',this.value)"/></div>
+        </div>
+        <div class="pe-row2">
+          <div>
+            <label class="sl">Compulsory courses (one per line)</label>
+            <textarea oninput="setDraft(${i},'compText',this.value)" placeholder="EE651 — Linear Systems">${escapeHtml(p.compText)}</textarea>
+          </div>
+          <div>
+            <label class="sl">Extra elective courses (one per line: Course | Faculty)</label>
+            <textarea oninput="setDraft(${i},'extraText',this.value)" placeholder="EE720 — Advanced Topic | Dr. Name">${escapeHtml(p.extraText)}</textarea>
+            <div class="pe-hint">Electives that faculty add on the Faculty Allocation page under the category code above show up automatically. Extra electives listed here are added on top.</div>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  function setDraft(i, key, val) {
+    if (!draft || !draft.programs[i]) return;
+    draft.programs[i][key] = val;
+    draftDirty = true;
+    if (key === 'color') renderProgEditor();
+  }
+  function addProgramDraft() {
+    if (!draft) initDraft();
+    const id = 'sem-' + Date.now().toString(36);
+    draft.programs.push({ id, label: '', required: 1, color: PALETTE[draft.programs.length % PALETTE.length], cat: id, compCat: '', compText: '', extraText: '' });
+    draftDirty = true;
+    renderProgEditor();
+    const inputs = document.querySelectorAll('#prog-editor .prog-edit:last-child input[type=text]');
+    if (inputs[0]) inputs[0].focus();
+  }
+  function removeProgDraft(i) {
+    const p = draft.programs[i];
+    const n = allSelections.filter(s => s.program === p.id).length;
+    const msg = n
+      ? `Remove “${p.label || p.id}”? ${n} existing submission(s) will stay in the list but students can no longer pick this semester.`
+      : `Remove “${p.label || p.id}”?`;
+    if (!confirm(msg)) return;
+    draft.programs.splice(i, 1);
+    draftDirty = true;
+    renderProgEditor();
+  }
+  function moveProgDraft(i, d) {
+    const j = i + d;
+    if (j < 0 || j >= draft.programs.length) return;
+    [draft.programs[i], draft.programs[j]] = [draft.programs[j], draft.programs[i]];
+    draftDirty = true;
+    renderProgEditor();
+  }
+
+  async function saveAdminSettings() {
+    if (!adminMode || !draft) return;
+    const term = document.getElementById('cfg-term').value.trim();
+    const inst = document.getElementById('cfg-inst').value.trim();
+    const sub  = document.getElementById('cfg-sub').value.trim();
+    const bad = m => setSettingsStatus(m, 'var(--crimson)');
+    if (!term) return bad('Term name cannot be empty.');
+    if (!inst) return bad('Institution cannot be empty.');
+    if (draft.programs.length === 0) return bad('Add at least one semester.');
+
+    const seen = new Set();
+    const programs = [];
+    for (const p of draft.programs) {
+      const label = p.label.trim();
+      if (!label) return bad('Every semester needs a name.');
+      if (seen.has(label.toLowerCase())) return bad(`Duplicate semester name: “${label}”.`);
+      seen.add(label.toLowerCase());
+      const req = parseInt(p.required, 10);
+      if (isNaN(req) || req < 0 || req > 20) return bad(`“${label}”: electives required must be a whole number from 0 to 20.`);
+      const lines = t => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
+      programs.push({
+        id: p.id, label, required: req, color: p.color,
+        cat: (p.cat || '').trim() || p.id,
+        compCat: (p.compCat || '').trim(),
+        compulsory: lines(p.compText),
+        extraElectives: lines(p.extraText).map(l => {
+          const [course, ...rest] = l.split('|');
+          return { course: course.trim(), faculty: rest.join('|').trim() };
+        }).filter(e => e.course)
+      });
+    }
+
+    setSettingsStatus('Saving…', 'var(--text-lt)');
+    try {
+      await db.doc(CONFIG_DOC).set({ termName: term, institution: inst, subtitle: sub, programs,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      const limits = {}; programs.forEach(p => { limits[p.id] = p.required; });
+      db.doc(LIMITS_DOC).set(limits, { merge: true }).catch(() => {});
+      draftDirty = false;
+      setSettingsStatus('Saved ✔ — changes are live for all students.', 'var(--forest)');
+    } catch (e) {
+      setSettingsStatus('Save failed — ' + e.message, 'var(--crimson)');
+    }
+  }
+
+  async function clearAllSelections() {
+    if (!adminMode) return;
+    if (allSelections.length === 0) { showAlert('danger','⚠','There are no submissions to delete.'); return; }
+    if (!confirm(`Delete ALL ${allSelections.length} submission(s)? This cannot be undone.`)) return;
+    const typed = prompt('Type DELETE to confirm.');
+    if (typed !== 'DELETE') return;
+    try {
+      const ids = allSelections.map(s => s.id);
+      for (let k = 0; k < ids.length; k += 400) {
+        const batch = db.batch();
+        ids.slice(k, k + 400).forEach(id => batch.delete(db.collection(SELECT_COL).doc(id)));
+        await batch.commit();
+      }
+      showAlert('success','✔',`Deleted ${ids.length} submission(s).`);
+    } catch (e) {
+      showAlert('danger','✖','Delete failed — ' + e.message);
+    }
   }
 
   /* ── LOAD LIVE FACULTY ALLOCATIONS (= courses actually offered) ── */
@@ -720,16 +1075,24 @@
     });
   }
 
-  function onProgramChange() {
+  function onProgramChange(keepSelection) {
     const prog = document.getElementById('s-class').value;
-    ['ms1','ms3','phd'].forEach(p => document.getElementById('banner-' + p).classList.remove('show'));
+    const banner = document.getElementById('prog-banner');
+    banner.classList.remove('show');
     document.getElementById('course-area').style.display = prog ? 'block' : 'none';
     document.getElementById('empty-state').style.display = prog ? 'none' : 'block';
-    selectedElectives = new Set();
+    if (!keepSelection) selectedElectives = new Set();
     hideAlert();
     if (!prog) return;
-    document.getElementById('banner-' + prog).classList.add('show');
-    document.getElementById('ec-req').textContent = REQUIRED_ELECTIVES[prog];
+    const p = getProgram(prog);
+    const c = p ? p.color : '#0d1b3e';
+    const req = REQUIRED_ELECTIVES[prog] || 0;
+    const nComp = getCompulsory(prog).length;
+    const compTxt = nComp === 0 ? '' : ` in addition to the compulsory course${nComp !== 1 ? 's' : ''} shown below`;
+    banner.style.background = hexA(c, .07); banner.style.borderColor = hexA(c, .35); banner.style.color = c;
+    banner.innerHTML = `<span>ℹ️</span><span><b>${escapeHtml(labelOf(prog))}</b> — select <b>${req} elective course${req !== 1 ? 's' : ''}</b>${compTxt}.</span>`;
+    banner.classList.add('show');
+    document.getElementById('ec-req').textContent = req;
     renderCompulsory();
     renderElectives();
   }
@@ -739,11 +1102,7 @@
     const box = document.getElementById('comp-list');
     if (!prog) { box.innerHTML = ''; return; }
 
-    // Compulsory course TITLES always come from the live catalog (settings/courses),
-    // so sem 1 & sem 3 students see their required courses even before a faculty
-    // member has been assigned to teach them. If an assignment exists, the
-    // teaching faculty member's name is shown alongside it.
-    const catalogCompulsory = (COURSE_CATALOG[prog] && COURSE_CATALOG[prog].compulsory) || [];
+    const catalogCompulsory = getCompulsory(prog);
     const compCat = COMPULSORY_CAT[prog];
     const assignedByName = {};
     if (compCat) {
@@ -751,7 +1110,7 @@
     }
 
     if (catalogCompulsory.length === 0) {
-      box.innerHTML = `<div class="comp-empty">No compulsory course is defined yet for ${PROGRAM_LABEL[prog]}.</div>`;
+      box.innerHTML = `<div class="comp-empty">No compulsory course is defined yet for ${escapeHtml(labelOf(prog))}.</div>`;
       return;
     }
 
@@ -769,11 +1128,10 @@
     const list = document.getElementById('elective-list');
     if (!prog) { list.innerHTML = ''; return; }
 
-    // Only electives actually assigned to a faculty member (i.e. genuinely offered) for this program's cat.
-    const offered = assignments.filter(a => a.cat === prog && !a.isCompulsory && !a.isRM);
+    const offered = getOffered(prog);
 
     if (offered.length === 0) {
-      list.innerHTML = `<div class="no-offer">No elective courses have been offered yet for ${PROGRAM_LABEL[prog]}. Please check back once faculty allocations are finalised.</div>`;
+      list.innerHTML = `<div class="no-offer">No elective courses have been offered yet for ${escapeHtml(labelOf(prog))}. Please check back once faculty allocations are finalised.</div>`;
       updateCounter();
       return;
     }
@@ -797,7 +1155,7 @@
             <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleElective('${escapeJs(item.course)}', this)"/>
             <div class="co-text">
               <div class="co-course">${escapeHtml(item.course)}</div>
-              <div class="co-faculty">Offered by ${escapeHtml(item.faculty)}</div>
+              <div class="co-faculty">${facLine(item)}</div>
             </div>
           </label>`;
       }).join('');
@@ -809,11 +1167,11 @@
 
   function toggleElective(course, el) {
     const prog = document.getElementById('s-class').value;
-    const req = REQUIRED_ELECTIVES[prog] || 1;
+    const req = (REQUIRED_ELECTIVES[prog] ?? 1);
     if (el.checked) {
       if (selectedElectives.size >= req) {
         el.checked = false;
-        showAlert('danger', '✖', `You may only select ${req} elective course${req !== 1 ? 's' : ''} for ${PROGRAM_LABEL[prog]}.`);
+        showAlert('danger', '✖', `You may only select ${req} elective course${req !== 1 ? 's' : ''} for ${labelOf(prog)}.`);
         return;
       }
       selectedElectives.add(course);
@@ -826,7 +1184,7 @@
 
   function updateCounter() {
     const prog = document.getElementById('s-class').value;
-    const req = REQUIRED_ELECTIVES[prog] || 1;
+    const req = (REQUIRED_ELECTIVES[prog] ?? 1);
     const n = selectedElectives.size;
     document.getElementById('ec-num').textContent = n;
     document.getElementById('ec-req').textContent = req;
@@ -846,13 +1204,13 @@
     if (!reg)  return showAlert('danger','✖','Please enter your registration number.');
     if (!prog) return showAlert('danger','✖','Please select your class / semester.');
 
-    const req = REQUIRED_ELECTIVES[prog] || 1;
+    const req = (REQUIRED_ELECTIVES[prog] ?? 1);
     if (selectedElectives.size !== req) {
       return showAlert('danger','✖', `Please select exactly ${req} elective course${req !== 1 ? 's' : ''} before submitting.`);
     }
 
-    const compCat = COMPULSORY_CAT[prog];
-    const compulsory = compCat ? assignments.filter(a => a.cat === compCat).map(a => a.course) : [];
+    if (!getProgram(prog)) return showAlert('danger','✖','This semester is no longer available. Please re-select your class.');
+    const compulsory = getCompulsory(prog);
 
     const btn = document.getElementById('submit-btn');
     btn.disabled = true; btn.textContent = 'Submitting…';
@@ -860,12 +1218,12 @@
     try {
       const docId = reg.replace(/[^a-zA-Z0-9_-]/g, '_') + '_' + prog;
       await db.collection(SELECT_COL).doc(docId).set({
-        name, regNo: reg, program: prog, programLabel: PROGRAM_LABEL[prog],
+        name, regNo: reg, program: prog, programLabel: labelOf(prog),
         compulsory, electives: Array.from(selectedElectives),
-        semester: 'Fall 2026',
+        semester: TERM_NAME,
         timestamp: firebase.firestore.FieldValue.serverTimestamp()
       });
-      showAlert('success','✔', `Your course selection has been submitted successfully for ${PROGRAM_LABEL[prog]}.`);
+      showAlert('success','✔', `Your course selection has been submitted successfully for ${labelOf(prog)}.`);
       btn.textContent = 'Submitted ✔';
       setTimeout(() => { btn.disabled = false; btn.textContent = 'Submit Course Selection'; }, 4000);
     } catch (e) {
@@ -894,6 +1252,8 @@
     db.collection(SELECT_COL).orderBy('timestamp', 'desc').onSnapshot(snapshot => {
       allSelections = [];
       snapshot.forEach(doc => allSelections.push({ id: doc.id, ...doc.data() }));
+      ORPHAN_LABEL = {};
+      allSelections.forEach(s => { if (s.program && s.programLabel) ORPHAN_LABEL[s.program] = s.programLabel; });
       renderSelectionsStats();
       renderSelectionsTable();
       renderCourseReport();
@@ -904,16 +1264,12 @@
   }
 
   function renderSelectionsStats() {
-    const counts = { ms1: 0, ms3: 0, phd: 0 };
-    allSelections.forEach(s => { if (counts[s.program] !== undefined) counts[s.program]++; });
     const row = document.getElementById('stats-row');
     if (!row) return;
-    row.innerHTML = `
-      <div class="stat-card"><div class="stat-num">${allSelections.length}</div><div class="stat-label">Total Submissions</div></div>
-      <div class="stat-card ms1"><div class="stat-num">${counts.ms1}</div><div class="stat-label">MSEE Semester 1</div></div>
-      <div class="stat-card ms3"><div class="stat-num">${counts.ms3}</div><div class="stat-label">MSEE Semester 3</div></div>
-      <div class="stat-card phd"><div class="stat-num">${counts.phd}</div><div class="stat-label">PhD EE Semester 1</div></div>
-    `;
+    const counts = {};
+    allSelections.forEach(s => { counts[s.program] = (counts[s.program] || 0) + 1; });
+    row.innerHTML = `<div class="stat-card"><div class="stat-num">${allSelections.length}</div><div class="stat-label">Total Submissions</div></div>` +
+      PROGRAMS.map(p => `<div class="stat-card" style="border-top-color:${escapeAttr(p.color)}"><div class="stat-num">${counts[p.id] || 0}</div><div class="stat-label">${escapeHtml(p.label)}</div></div>`).join('');
   }
 
   function renderSelectionsTable() {
@@ -924,7 +1280,7 @@
     thActions.style.display = adminMode ? '' : 'none';
     thActions.textContent = adminMode ? 'Admin' : '';
     const exportBtn = document.getElementById('export-selections-btn');
-    if (exportBtn) exportBtn.style.display = adminMode ? '' : 'none';
+    if (exportBtn) exportBtn.style.display = '';
 
     let rows = allSelections;
     if (progFilter) rows = rows.filter(s => s.program === progFilter);
@@ -951,7 +1307,7 @@
           <td>${String(i + 1).padStart(2, '0')}</td>
           <td>${escapeHtml(s.name || '')}</td>
           <td style="font-family:'JetBrains Mono',monospace;font-size:12.5px;">${escapeHtml(s.regNo || '')}</td>
-          <td><span class="tc-prog ${s.program}">${PROGRAM_LABEL[s.program] || s.program}</span></td>
+          <td>${progChip(s.program, s.programLabel)}</td>
           <td>${comp}</td>
           <td>${elec}</td>
           <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-lt);white-space:nowrap;">${time}</td>
@@ -961,7 +1317,6 @@
   }
 
   function exportSelectionsCSV() {
-    if (!adminMode) return; // export is admin-only
     if (allSelections.length === 0) {
       showAlert('danger','⚠','No submissions to export.');
       return;
@@ -971,7 +1326,7 @@
       String(i + 1).padStart(2, '0'),
       s.name || '',
       s.regNo || '',
-      PROGRAM_LABEL[s.program] || s.program,
+      labelOf(s.program, s.programLabel),
       (s.compulsory || []).join(' | '),
       (s.electives || []).join(' | '),
       s.timestamp && s.timestamp.toDate ? s.timestamp.toDate().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : ''
@@ -1014,7 +1369,7 @@
         comp: v.comp,
         elec: v.elec,
         total: v.comp + v.elec,
-        programs: Array.from(v.programs).map(p => PROGRAM_LABEL[p] || p).sort()
+        programs: Array.from(v.programs).map(p => labelOf(p)).sort()
       }))
       .sort((a, b) => b.total - a.total || a.course.localeCompare(b.course));
   }
@@ -1104,16 +1459,16 @@
     const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
     const pageWidth = doc.internal.pageSize.getWidth();
     const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
-    const progLabel = progFilter ? (PROGRAM_LABEL[progFilter] || progFilter) : 'All Semesters';
+    const progLabel = progFilter ? labelOf(progFilter) : 'All Semesters';
     const typeLabel = typeFilter === 'comp' ? 'Compulsory only' : typeFilter === 'elec' ? 'Elective only' : 'Compulsory + Elective';
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(150, 120, 40);
-    doc.text('AIR UNIVERSITY ISLAMABAD', 40, 36);
+    doc.text(INSTITUTION.toUpperCase(), 40, 36);
     doc.setFontSize(16);
     doc.setTextColor(13, 27, 62);
-    doc.text('Course-wise Selection Report — Fall 2026', 40, 56);
+    doc.text(`Course-wise Selection Report — ${TERM_NAME}`, 40, 56);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
     doc.setTextColor(90, 80, 64);
@@ -1175,6 +1530,9 @@
       adminMode = true;
       document.getElementById('admin-badge').classList.add('show');
       document.getElementById('course-report-section').style.display = '';
+      document.getElementById('admin-settings-section').style.display = '';
+      setSettingsStatus('', '');
+      initDraft();
       closeAdminLoginModal();
       renderSelectionsTable();
       renderCourseReport();
@@ -1191,6 +1549,8 @@
     adminMode = false;
     document.getElementById('admin-badge').classList.remove('show');
     document.getElementById('course-report-section').style.display = 'none';
+    document.getElementById('admin-settings-section').style.display = 'none';
+    draft = null; draftDirty = false;
     renderSelectionsTable();
   }
 
@@ -1218,7 +1578,8 @@
     editElectives = new Set(s.electives || []);
     document.getElementById('edit-name').value = s.name || '';
     document.getElementById('edit-reg').value = s.regNo || '';
-    document.getElementById('edit-program').value = s.program || 'ms1';
+    fillSelect('edit-program', false, '', getProgram(s.program) ? null : { id: s.program, label: labelOf(s.program, s.programLabel) + ' (removed)' });
+    document.getElementById('edit-program').value = s.program;
     document.getElementById('edit-error').textContent = '';
     renderEditCompulsory();
     renderEditElectives();
@@ -1227,6 +1588,7 @@
   function closeEditModal() {
     document.getElementById('edit-modal').classList.remove('open');
     editingId = null;
+    fillSelect('edit-program', false);
   }
 
   function onEditProgramChange() {
@@ -1238,13 +1600,13 @@
   function renderEditCompulsory() {
     const prog = document.getElementById('edit-program').value;
     const box = document.getElementById('edit-comp-list');
-    const catalogCompulsory = (COURSE_CATALOG[prog] && COURSE_CATALOG[prog].compulsory) || [];
+    const catalogCompulsory = getCompulsory(prog);
     const compCat = COMPULSORY_CAT[prog];
     const assignedByName = {};
     if (compCat) assignments.filter(a => a.cat === compCat).forEach(a => { assignedByName[a.course] = a.faculty; });
 
     if (catalogCompulsory.length === 0) {
-      box.innerHTML = `<div class="comp-empty">No compulsory course is defined for ${PROGRAM_LABEL[prog]}.</div>`;
+      box.innerHTML = `<div class="comp-empty">No compulsory course is defined for ${escapeHtml(labelOf(prog))}.</div>`;
       return;
     }
     box.innerHTML = catalogCompulsory.map(course => {
@@ -1258,15 +1620,15 @@
 
   function renderEditElectives() {
     const prog = document.getElementById('edit-program').value;
-    const req = REQUIRED_ELECTIVES[prog] || 1;
+    const req = (REQUIRED_ELECTIVES[prog] ?? 1);
     document.getElementById('edit-ec-req').textContent = req;
     document.getElementById('edit-ec-num').textContent = editElectives.size;
 
     const list = document.getElementById('edit-elective-list');
-    const offered = assignments.filter(a => a.cat === prog && !a.isCompulsory && !a.isRM);
+    const offered = getOffered(prog);
 
     if (offered.length === 0) {
-      list.innerHTML = `<div class="no-offer">No elective courses have been offered yet for ${PROGRAM_LABEL[prog]}.</div>`;
+      list.innerHTML = `<div class="no-offer">No elective courses have been offered yet for ${escapeHtml(labelOf(prog))}.</div>`;
       return;
     }
 
@@ -1287,7 +1649,7 @@
             <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleEditElective('${escapeJs(item.course)}', this)"/>
             <div class="co-text">
               <div class="co-course">${escapeHtml(item.course)}</div>
-              <div class="co-faculty">Offered by ${escapeHtml(item.faculty)}</div>
+              <div class="co-faculty">${facLine(item)}</div>
             </div>
           </label>`;
       }).join('');
@@ -1297,11 +1659,11 @@
 
   function toggleEditElective(course, el) {
     const prog = document.getElementById('edit-program').value;
-    const req = REQUIRED_ELECTIVES[prog] || 1;
+    const req = (REQUIRED_ELECTIVES[prog] ?? 1);
     if (el.checked) {
       if (editElectives.size >= req) {
         el.checked = false;
-        document.getElementById('edit-error').textContent = `You may only select ${req} elective course${req !== 1 ? 's' : ''} for ${PROGRAM_LABEL[prog]}.`;
+        document.getElementById('edit-error').textContent = `You may only select ${req} elective course${req !== 1 ? 's' : ''} for ${labelOf(prog)}.`;
         return;
       }
       editElectives.add(course);
@@ -1317,7 +1679,7 @@
     const name = document.getElementById('edit-name').value.trim();
     const reg  = document.getElementById('edit-reg').value.trim();
     const prog = document.getElementById('edit-program').value;
-    const req  = REQUIRED_ELECTIVES[prog] || 1;
+    const req  = (REQUIRED_ELECTIVES[prog] ?? 1);
     const errEl = document.getElementById('edit-error');
 
     if (!name) { errEl.textContent = 'Student name is required.'; return; }
@@ -1327,14 +1689,11 @@
       return;
     }
 
-    const compCat = COMPULSORY_CAT[prog];
-    const compulsory = compCat
-      ? ((COURSE_CATALOG[prog] && COURSE_CATALOG[prog].compulsory) || [])
-      : [];
+    const compulsory = getCompulsory(prog);
 
     try {
       await db.collection(SELECT_COL).doc(editingId).update({
-        name, regNo: reg, program: prog, programLabel: PROGRAM_LABEL[prog],
+        name, regNo: reg, program: prog, programLabel: labelOf(prog),
         compulsory, electives: Array.from(editElectives),
         editedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -1345,7 +1704,7 @@
     }
   }
 
-  window.addEventListener('load', () => { loadCourseCatalog(); loadAssignments(); loadAllSelections(); });
+  window.addEventListener('load', () => { applyConfig(); loadConfig(); loadCourseCatalog(); loadAssignments(); loadAllSelections(); loadCourseLimits(); });
 </script>
 </body>
 </html>
