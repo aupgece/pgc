@@ -597,6 +597,18 @@
     }
     .empty-icon { font-size: 28px; margin-bottom: 12px; opacity: .3; }
 
+
+    /* ── COMPULSORY ADMIN TOOLS ── */
+    .comp-admin-tools { display: none; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    body.admin-mode .comp-admin-tools { display: flex; }
+    .comp-admin-btn {
+      background: #fff; border: 1px solid var(--border-dk); color: var(--text-lt);
+      cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      letter-spacing: .06em; padding: 4px 9px; transition: all .15s;
+    }
+    .comp-admin-btn:hover { color: var(--teal); border-color: var(--teal); }
+    .comp-admin-btn.danger:hover { color: var(--crimson); border-color: var(--crimson); }
+
     /* ── DELETE BTN ── */
     .del-btn {
       background: none;
@@ -1456,6 +1468,11 @@
               <option value="">— Select Compulsory Course —</option>
             </select>
           </div>
+          <div class="comp-admin-tools">
+            <button type="button" class="comp-admin-btn" onclick="compAdminAdd('ms1')">+ Add</button>
+            <button type="button" class="comp-admin-btn" onclick="compAdminEdit('ms1')">✎ Edit selected</button>
+            <button type="button" class="comp-admin-btn danger" onclick="compAdminDelete('ms1')">✕ Remove selected</button>
+          </div>
           <div class="inline-notice" id="notice-ms1-comp"></div>
         </div>
 
@@ -1483,6 +1500,11 @@
             <select id="sel-ms3-rm" onchange="onRMChange()">
               <option value="">— Select Compulsory Course —</option>
             </select>
+          </div>
+          <div class="comp-admin-tools">
+            <button type="button" class="comp-admin-btn" onclick="compAdminAdd('ms3')">+ Add</button>
+            <button type="button" class="comp-admin-btn" onclick="compAdminEdit('ms3')">✎ Edit selected</button>
+            <button type="button" class="comp-admin-btn danger" onclick="compAdminDelete('ms3')">✕ Remove selected</button>
           </div>
           <div class="inline-notice" id="notice-ms3-rm"></div>
         </div>
@@ -2679,6 +2701,80 @@
   document.getElementById('course-manager-modal').addEventListener('click', function(e) {
     if (e.target === this) closeCourseManagerModal();
   });
+
+
+  /* ── COMPULSORY COURSES: inline admin add / edit / remove ── */
+  const COMP_CAT = { ms1: 'ms1-comp', ms3: 'ms3-rm' };
+
+  function compList(prog) {
+    if (!COURSE_CATALOG[prog]) COURSE_CATALOG[prog] = {};
+    if (!Array.isArray(COURSE_CATALOG[prog].compulsory)) COURSE_CATALOG[prog].compulsory = [];
+    return COURSE_CATALOG[prog].compulsory;
+  }
+
+  async function compAdminAdd(prog) {
+    if (!adminMode) return;
+    const val = prompt(`Add a compulsory course for ${PROGRAM_LABEL[prog]}\n(format: CODE — Title)`, '');
+    if (val === null) return;
+    const name = val.trim();
+    if (!name) { alert('Course name cannot be empty.'); return; }
+    const list = compList(prog);
+    if (list.includes(name)) { alert('That compulsory course already exists.'); return; }
+    list.push(name);
+    await saveCourseCatalog();
+    renderAllCourseSelects();
+    document.getElementById(COMPULSORY_SELECT_IDS[prog]).value = name;
+  }
+
+  async function compAdminEdit(prog) {
+    if (!adminMode) return;
+    const sel = document.getElementById(COMPULSORY_SELECT_IDS[prog]);
+    const old = sel.value;
+    if (!old) { alert('Select a compulsory course in the dropdown first.'); return; }
+    const val = prompt('Edit compulsory course (format: CODE — Title):', old);
+    if (val === null) return;
+    const name = val.trim();
+    if (!name) { alert('Course name cannot be empty.'); return; }
+    if (name === old) return;
+    const list = compList(prog);
+    if (list.includes(name)) { alert('That compulsory course already exists.'); return; }
+    const idx = list.indexOf(old);
+    if (idx === -1) return;
+    list[idx] = name;
+
+    const affected = assignments.filter(a => a.course === old && a.cat === COMP_CAT[prog]);
+    let updateRecords = false;
+    if (affected.length) {
+      updateRecords = confirm(`${affected.length} existing assignment record(s) use "${old}".\n\nOK = rename them too\nCancel = keep old name in records`);
+    }
+    await saveCourseCatalog();
+    if (updateRecords) {
+      syncStatus('saving', 'Updating records…');
+      try {
+        await Promise.all(affected.map(a => db.collection(COL).doc(a.id).update({ course: name })));
+        syncStatus('ok', `Updated ${affected.length} record(s)`);
+      } catch (e) {
+        syncStatus('error', 'Record update failed — ' + e.message);
+      }
+    }
+    renderAllCourseSelects();
+    sel.value = name;
+  }
+
+  async function compAdminDelete(prog) {
+    if (!adminMode) return;
+    const sel = document.getElementById(COMPULSORY_SELECT_IDS[prog]);
+    const old = sel.value;
+    if (!old) { alert('Select a compulsory course in the dropdown first.'); return; }
+    const n = assignments.filter(a => a.course === old && a.cat === COMP_CAT[prog]).length;
+    if (!confirm(`Remove "${old}" from ${PROGRAM_LABEL[prog]} compulsory courses?` + (n ? `\n\n${n} existing assignment record(s) stay in the table.` : ''))) return;
+    const list = compList(prog);
+    const idx = list.indexOf(old);
+    if (idx !== -1) list.splice(idx, 1);
+    await saveCourseCatalog();
+    renderAllCourseSelects();
+    sel.value = '';
+  }
 
   /* ── ADMIN ── */
   function openAdminModal() {
